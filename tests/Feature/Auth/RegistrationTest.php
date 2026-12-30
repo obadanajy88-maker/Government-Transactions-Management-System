@@ -8,12 +8,15 @@ test('registration screen can be rendered', function () {
 
 test('new users can register', function () {
     $response = $this->post('/register', [
-        'name' => 'Test User',
+        'full_name' => 'Test User',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'national_id' => '12345678901234',
+        'phone_number' => '0501234567',
+        'role' => 'citizen',
+        'password' => 'Secret123!',
+        'password_confirmation' => 'Secret123!',
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('citizen.transactions.create', absolute: false));
 });

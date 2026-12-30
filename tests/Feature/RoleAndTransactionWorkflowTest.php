@@ -31,7 +31,7 @@ it('registers a citizen and stores the required profile fields', function () {
 });
 
 it('allows a citizen to submit a transaction with an attachment', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $citizen = User::factory()->create([
         'role' => 'citizen',
@@ -58,6 +58,7 @@ it('allows a citizen to submit a transaction with an attachment', function () {
     expect($transaction->status)->toBe('pending');
     expect($transaction->transaction_code)->not->toBeEmpty();
     expect($transaction->attachments)->toHaveCount(1);
+    Storage::disk('local')->assertExists($transaction->attachments->sole()->file_path);
     expect(Attachment::query()->where('transaction_id', $transaction->id)->exists())->toBeTrue();
 });
 
@@ -116,6 +117,46 @@ it('seeds a default set of active services for the transaction form', function (
     $this->seed(DatabaseSeeder::class);
 
     expect(Service::query()->where('is_active', true)->count())->toBeGreaterThan(0);
+    $this->assertDatabaseHas('services', ['name' => Service::PASSPORT_NAME, 'is_active' => true]);
+});
+
+it('stores a passport renewal with its details and a private attachment', function () {
+    Storage::fake('local');
+    $citizen = User::factory()->create(['role' => 'citizen']);
+    $this->seed(DatabaseSeeder::class);
+
+    $this->actingAs($citizen)
+        ->get(route('citizen.transactions.passport'))
+        ->assertOk()
+        ->assertViewHas('serviceReady', true);
+
+    $response = $this->post(route('citizen.transactions.passport.store'), [
+        'applicant_name' => 'Test Applicant',
+        'national_id' => '12345678901234',
+        'date_of_birth' => '1990-01-01',
+        'kind' => 'renewal',
+        'previous_passport_number' => 'A12345',
+        'governorate' => 'دمشق',
+        'city' => 'دمشق',
+        'pickup_location' => 'المركز الرئيسي',
+        'companions_count' => 0,
+        'passport_type' => 'inside',
+        'priority' => 'regular',
+        'attachments' => [UploadedFile::fake()->create('identity.pdf', 100, 'application/pdf')],
+    ]);
+
+    $response->assertRedirect(route('citizen.transactions.passport'));
+
+    $transaction = Transaction::query()->whereBelongsTo($citizen, 'user')->sole();
+    expect($transaction->transaction_code)->toMatch('/^TR-[0-9A-F-]{36}$/');
+    $response->assertSessionHas('success', fn (string $message) => str_contains($message, $transaction->transaction_code));
+    $this->get(route('citizen.transactions.passport'))->assertSee($transaction->transaction_code);
+    $this->assertDatabaseHas('passport_details', [
+        'transaction_id' => $transaction->id,
+        'kind' => 'renewal',
+        'previous_passport_number' => 'A12345',
+    ]);
+    Storage::disk('local')->assertExists($transaction->attachments->sole()->file_path);
 });
 
 it('shows a structured follow-up section for employee transaction processing', function () {

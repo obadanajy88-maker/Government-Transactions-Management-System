@@ -1,112 +1,83 @@
-# Electronic Transactions Management System
+# MASAR — نظام إدارة المعاملات الإلكترونية
 
-A modern web application for managing electronic transactions with role-based access for citizens, employees, and managers. The project is built with Laravel 12, Inertia.js, React, Tailwind CSS, and SQLite.
+MASAR مشروع تخرج لإرسال المعاملات الإلكترونية ومتابعة معالجتها. يقدّم المواطن طلب جواز السفر من نموذج متعدد الخطوات مع مرفقات خاصة. يستخدم الموظف والمدير واجهة المعالجة لاستلام المعاملات وتنفيذ الإجراءات المتاحة. تعرض بطاقتا «فراغ السيارات» و«معاملة الوحيد» صفحتَي عدم التوفر.
 
-## Overview
+يستخدم المشروع Laravel 12 وBlade لصفحات المعاملات، وReact 19 مع Inertia لبعض صفحات الحساب ولوحات التحكم، وVite 6 وTailwind CSS 4 لبناء الواجهة. تحفظ الهجرات في المجلد `database/migrations`، بما فيها إصلاح جدول جواز السفر وتاريخ إنشاء جدول فراغ السيارات وإزالته. الملفان التاريخيان المنتهيان بـ `.php.disabled` و`.php.bak` يُحفظان للرجوع إلى البنية السابقة ويعاملهما Laravel كملفات غير تنفيذية.
 
-This system allows users to:
+## المتطلبات
 
-- register and sign in securely
-- submit new transactions with attachments
-- track transaction status
-- process transactions for staff members
-- manage workflow between different roles
+- PHP 8.2 أو أحدث وComposer 2.
+- إعداد PHP مع إضافات التطبيق ومنها `fileinfo` و`mbstring` و`openssl` و`dom`، وبرنامج تشغيل `pdo_sqlite` أو `pdo_mysql` بحسب القاعدة المستخدمة. يساعد تفعيل `zip` في تثبيت اعتماديات Composer.
+- إصدار حديث من Node.js 22 أو Node.js 24 مع npm.
+- SQLite للتشغيل المحلي السريع، أو خدمة MySQL/MariaDB محلية مع قاعدة مستقلة وفارغة.
 
-## Features
+## التشغيل على Windows
 
-- Authentication and authorization
-- Citizen transaction submission
-- Employee/manager transaction processing
-- Attachment upload support
-- Arabic-friendly UI
-- Responsive dashboard experience
+افتح PowerShell داخل المجلد الذي يحتوي على ملف `artisan`، ثم نفّذ أوامر الإعداد الأولي.
 
-## Tech Stack
-
-- Backend: Laravel 12
-- Frontend: React + Inertia.js
-- Styling: Tailwind CSS
-- Database: SQLite (default)
-- Testing: Pest
-
-## Requirements
-
-Before running the project, make sure you have installed:
-
-- PHP 8.2+
-- Composer
-- Node.js 18+
-- npm
-
-## Installation
-
-1. Clone the repository
-   ```bash
-   git clone <your-repo-url>
-   cd obadaahmedproject
-   ```
-
-2. Install PHP dependencies
-   ```bash
-   composer install
-   ```
-
-3. Install JavaScript dependencies
-   ```bash
-   npm install
-   ```
-
-4. Copy the environment file
-   ```bash
-   copy .env.example .env
-   ```
-
-5. Generate the application key
-   ```bash
-   php artisan key:generate
-   ```
-
-6. Run database migrations
-   ```bash
-   php artisan migrate
-   ```
-
-## Running the Application
-
-Start the development servers:
-
-```bash
-composer run dev
+```powershell
+Copy-Item .env.example .env
+composer install
+php artisan key:generate
 ```
 
-This will launch:
+### خيار 1 — SQLite
 
-- Laravel development server
-- Vite frontend build pipeline
-- queue worker
+هذا الخيار يطابق `.env.example`. أنشئ ملف قاعدة محلية فارغاً.
 
-Then open your browser at:
-
-```text
-http://localhost:8000
+```powershell
+if (-not (Test-Path -LiteralPath 'database/database.sqlite')) {
+    New-Item -ItemType File -Path 'database/database.sqlite' | Out-Null
+}
 ```
 
-## Testing
+### خيار 2 — MySQL أو MariaDB
 
-Run the test suite with:
+يمكن تشغيل MariaDB محلياً عبر زر MySQL في لوحة XAMPP. أنشئ قاعدة فارغة باسم `masar_local`، ثم عدّل الإعدادات التالية في ملفك المحلي `.env`.
 
-```bash
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=masar_local
+```
+
+اضبط `DB_USERNAME` و`DB_PASSWORD` على بيانات مستخدم القاعدة المحلي داخل `.env`.
+
+### تجهيز قاعدة البيانات والواجهة وتشغيل الخادم
+
+بعد اختيار قاعدة البيانات، نفّذ ما يلي من مجلد المشروع.
+
+```powershell
+php artisan migrate
+php artisan db:seed
+npm.cmd ci
+npm.cmd run build
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+يضيف `DatabaseSeeder` الخدمات الافتراضية ومنها «منح جواز السفر» بحالة نشطة في قاعدة جديدة. أنشئ حساب تجربة من صفحة التسجيل واختر دور «مواطن» لتجربة النموذج. احفظ بيانات حسابك في بيئتك المحلية.
+
+## تجربة طلب جواز السفر
+
+1. افتح [صفحة تسجيل الدخول](http://127.0.0.1:8000/login) أو [إنشاء الحساب](http://127.0.0.1:8000/register).
+2. من [اختيار المعاملة](http://127.0.0.1:8000/citizen/transactions/create)، اختر «تقديم جواز السفر».
+3. املأ النموذج ببيانات افتراضية وأرفق ملفاً تجريبياً من نوع PDF أو JPG أو PNG. يقبل النموذج من ملف واحد إلى ثلاثة ملفات بحد 2 ميغابايت لكل ملف.
+4. عند نجاح الحفظ يعرض النظام رقم المعاملة. تحفظ المرفقات في `storage/app/private`.
+5. افتح الخيارين الآخرين من صفحة الاختيار للتحقق من ظهور رسالة «هذه الخدمة غير متاحة حالياً».
+
+تظهر [واجهة معالجة المعاملات](http://127.0.0.1:8000/employee/transactions) بعد تسجيل الدخول بحساب محلي بدور موظف أو مدير.
+
+## الاختبارات وبنية الكود
+
+```powershell
 php artisan test
 ```
 
-## Project Structure
+تضبط `phpunit.xml` الاختبارات على SQLite في الذاكرة. شغّلها في نسختك المحلية مع أي متغيرات اتصال خارجية معطلة. تتضمن الاختبارات التسجيل، صلاحيات الأدوار، إرسال طلب جواز السفر وحفظ مرفقاته، ومعالجة المعاملات.
 
-- app/ - Laravel application logic
-- resources/ - React/Inertia frontend and Blade views
-- routes/ - Web and API routes
-- database/ - Migrations and seeders
-- tests/ - Pest test cases
-
-## License
-
-This project is open-source and available under the MIT License.
+- `app/` للمتحكمات والنماذج وقواعد التحقق.
+- `routes/` لمسارات Laravel.
+- `resources/views/` لواجهات Blade و`resources/js/` لواجهة React.
+- `resources/css/` و`public/css/` و`public/js/` للتنسيقات وسلوك الواجهة.
+- `database/` للهجرات والتهيئة و`tests/` للاختبارات.

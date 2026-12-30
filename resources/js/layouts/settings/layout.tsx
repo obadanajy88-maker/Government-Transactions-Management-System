@@ -1,60 +1,37 @@
 import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        url: '/settings/profile',
-        icon: null,
-    },
-    {
-        title: 'Password',
-        url: '/settings/password',
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        url: '/settings/appearance',
-        icon: null,
-    },
+const navigation = [
+    { title: 'الملف الشخصي', url: '/settings/profile' },
+    { title: 'كلمة المرور', url: '/settings/password' },
+    { title: 'المظهر', url: '/settings/appearance' },
 ];
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
-    const currentPath = window.location.pathname;
+    const currentPath = usePage().url.split('?')[0];
 
     return (
-        <div className="px-4 py-6">
-            <Heading title="Settings" description="Manage your profile and account settings" />
-
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col space-y-1 space-x-0">
-                        {sidebarNavItems.map((item) => (
-                            <Button
-                                key={item.url}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': currentPath === item.url,
-                                })}
-                            >
-                                <Link href={item.url} prefetch>
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-
-                <Separator className="my-6 md:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">{children}</section>
+        <div className="mx-auto grid w-full max-w-6xl gap-5 p-4 sm:gap-7 sm:p-7">
+            <Heading title="إعدادات الحساب" description="حدّث بياناتك وكلمة المرور وتفضيلات العرض." />
+            <div className="grid items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
+                <nav aria-label="أقسام إعدادات الحساب" className="border-border bg-card flex flex-wrap gap-1 rounded-xl border p-2 md:flex-col">
+                    {navigation.map((item) => (
+                        <Link
+                            key={item.url}
+                            href={item.url}
+                            aria-current={currentPath === item.url ? 'page' : undefined}
+                            className={cn(
+                                'hover:bg-accent rounded-lg px-3 py-2 text-sm font-medium',
+                                currentPath === item.url && 'bg-accent text-accent-foreground',
+                            )}
+                        >
+                            {item.title}
+                        </Link>
+                    ))}
+                </nav>
+                <div className="border-border bg-card min-w-0 space-y-8 rounded-[var(--masar-radius)] border p-4 shadow-sm sm:p-6">
+                    {children}
                 </div>
             </div>
         </div>

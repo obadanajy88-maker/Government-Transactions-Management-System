@@ -1,54 +1,36 @@
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import type { NavItem, SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { ClipboardList, FilePlus2, LayoutGrid, Settings } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        url: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        url: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
+    const { user } = usePage<SharedData>().props.auth;
+    const items: NavItem[] = [{ title: 'لوحة التحكم', url: '/dashboard', icon: LayoutGrid }];
+    if (user.role === 'citizen') {
+        items.push({ title: 'معاملة جديدة', url: '/citizen/transactions/create', icon: FilePlus2, fullPage: true });
+    } else if (user.role === 'employee' || user.role === 'manager') {
+        items.push({ title: 'المعاملات الواردة', url: '/employee/transactions', icon: ClipboardList, fullPage: true });
+    }
+    items.push({ title: 'إعدادات الحساب', url: '/settings/profile', icon: Settings });
+
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar side="right" collapsible="icon" className="border-sidebar-border">
+            <SidebarHeader className="border-sidebar-border border-b p-3">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
-                                <AppLogo />
-                            </Link>
+                        <SidebarMenuButton size="lg" tooltip="لوحة التحكم" asChild>
+                            <Link href="/dashboard"><AppLogo /></Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-
-            <SidebarContent>
-                <NavMain items={mainNavItems} />
+            <SidebarContent className="pt-3">
+                <NavMain items={items} />
             </SidebarContent>
-
-            <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+            <SidebarFooter className="border-sidebar-border border-t p-3">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

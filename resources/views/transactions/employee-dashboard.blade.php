@@ -1,93 +1,223 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة المعاملات</title>
+@extends('layouts.masar')
+
+@php
+    $isManager = auth()->user()?->role === 'manager';
+    $dashboardTitle = $isManager ? 'لوحة المدير' : 'لوحة الموظف';
+    $statusLabels = [
+        'pending' => ['قيد الانتظار', 'pending'],
+        'in_progress' => ['قيد المعالجة', 'progress'],
+        'accepted' => ['مقبولة', 'accepted'],
+        'rejected' => ['مرفوضة', 'rejected'],
+        'transferred' => ['محوّلة', 'progress'],
+        'completed' => ['مكتملة', 'completed'],
+    ];
+    $statusCounts = $transactions->countBy('status');
+    $assignedCount = $transactions->where('current_handler_id', auth()->id())->count();
+@endphp
+
+@section('title', $dashboardTitle)
+
+@section('navigation')
+    <nav class="masar-actions masar-actions-start" aria-label="الحساب">
+        <a class="masar-button masar-button-secondary" href="{{ route('profile.edit') }}">إعدادات الحساب</a>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="masar-button masar-button-danger">تسجيل الخروج</button>
+        </form>
+    </nav>
+@endsection
+
+@push('styles')
     <style>
-        body { font-family: Tahoma, Arial, sans-serif; background:#f5f7fb; color:#16324f; margin:0; padding:24px; }
-        .container { max-width:1100px; margin:0 auto; }
-        .card { background:#fff; border:1px solid #dbe5f6; border-radius:16px; padding:20px; margin-bottom:16px; box-shadow:0 6px 18px rgba(22,50,79,0.06); }
-        .title { font-size:24px; font-weight:700; margin-bottom:8px; }
-        .muted { color:#64748b; margin-bottom:12px; }
-        .row { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px; }
-        .label { font-weight:700; color:#1d4ed8; }
-        .badge { display:inline-block; padding:6px 10px; border-radius:999px; background:#e0f2fe; color:#0369a1; font-size:13px; }
-        .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
-        .panel { background:#f8fbff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-top:10px; }
-        .panel-title { font-weight:700; margin-bottom:8px; color:#16324f; }
-        input, textarea { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; margin-top:6px; }
-        button { border:none; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:700; color:#fff; background:#2563eb; }
-        .btn-secondary { background:#64748b; }
-        .btn-danger { background:#dc2626; }
-        .btn-success { background:#16a34a; }
-        .alert { background:#e8f5e9; padding:12px; margin-bottom:16px; border-radius:10px; color:#166534; }
+        .queue-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: .75rem;
+        }
+        .queue-stats .masar-card { display: grid; gap: .2rem; }
+        .queue-stats dt { color: var(--masar-muted); font-size: .83rem; }
+        .queue-stats dd { font-size: clamp(1.15rem, 3vw, 1.65rem); font-weight: 800; }
+        .queue-card { padding: 0; }
+        .queue-card > header { padding: 1.15rem 1.25rem; }
+        .queue-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .queue-table :is(th, td) {
+            padding: .8rem .85rem;
+            text-align: start;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+        .queue-table thead th { background: var(--masar-bg); font-size: .85rem; }
+        .queue-table tbody tr + tr.queue-row { border-block-start: 1px solid var(--masar-border); }
+        .queue-table .queue-code { font-size: .84rem; }
+        .queue-table .queue-detail > td { background: var(--masar-bg); }
+        .queue-detail dl { display: grid; gap: .45rem; }
+        .queue-detail dl div { display: grid; grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr); gap: .65rem; }
+        .queue-detail dt { font-weight: 700; }
+        .queue-detail dd { overflow-wrap: anywhere; white-space: pre-wrap; }
+        .queue-simple-action { display: inline-flex; }
+        .queue-decisions .masar-card { display: grid; align-content: start; gap: .7rem; }
+        .queue-decisions .masar-button { justify-self: start; }
+        .queue-toggle[aria-expanded="true"] { background: var(--masar-blue-light); }
+        @media (max-width: 48rem) {
+            .queue-card > header { padding: 1rem; }
+            .queue-table, .queue-table tbody { display: block; }
+            .queue-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .queue-table .queue-row { display: grid; gap: .5rem; padding: 1rem; }
+            .queue-table .queue-detail, .queue-table .queue-detail > td { display: block; }
+            .queue-table .queue-row > td {
+                display: grid;
+                grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+                gap: .65rem;
+                padding: 0;
+            }
+            .queue-row > td::before { content: attr(data-label); color: var(--masar-muted); font-size: .85rem; }
+            .queue-row > td:last-child { display: block; }
+            .queue-row > td:last-child::before { content: none; }
+            .queue-toggle { width: 100%; }
+        }
+        @media (max-width: 26rem) {
+            .queue-stats .masar-card { padding: .65rem .5rem; }
+        }
     </style>
-</head>
-<body>
-    <div class="container">
-        <h1 class="title">لوحة المعاملات</h1>
-        <p class="muted">راجع المعاملات الحالية وابدأ متابعة كل طلب بشكل واضح ومنظم.</p>
+@endpush
 
-        @if (session('success'))
-            <div class="alert">
-                {{ session('success') }}
+@section('content')
+    <div class="masar-stack">
+        <header class="masar-card masar-hero masar-title-row">
+            <div class="masar-heading">
+                <h1>{{ $dashboardTitle }}</h1>
+                <p>راجع المعاملات الواردة وتابع إجراءات المعالجة.</p>
             </div>
-        @endif
+            <span class="masar-icon-tile"><x-masar.icon name="inbox" /></span>
+        </header>
 
-        <div class="actions" style="margin-bottom: 16px;">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="btn-danger">تسجيل الخروج</button>
-            </form>
-        </div>
+        <x-masar.messages />
 
-        @foreach ($transactions as $transaction)
-            <div class="card">
-                <div class="row"><span class="label">رمز المعاملة:</span> <span>{{ $transaction->transaction_code }}</span></div>
-                <div class="row"><span class="label">الخدمة:</span> <span>{{ $transaction->service->name }}</span></div>
-                <div class="row"><span class="label">الحالة:</span> <span class="badge">{{ $transaction->status }}</span></div>
-                <div class="row"><span class="label">المواطن:</span> <span>{{ $transaction->user->full_name ?? $transaction->user->name }}</span></div>
+        <dl class="queue-stats" aria-label="ملخّص المعاملات المعروضة">
+            <div class="masar-card"><dt>المعاملات المعروضة</dt><dd>{{ $transactions->count() }}</dd></div>
+            <div class="masar-card"><dt>قيد الانتظار</dt><dd>{{ $statusCounts->get('pending', 0) }}</dd></div>
+            <div class="masar-card"><dt>المسندة إليّ</dt><dd>{{ $assignedCount }}</dd></div>
+        </dl>
 
-                <div class="panel">
-                    <div class="panel-title">متابعة المعاملة</div>
-                    <div class="actions">
-                        <form method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
-                            @csrf
-                            <input type="hidden" name="action" value="claim">
-                            <button type="submit">استلام</button>
-                        </form>
+        <section class="masar-card queue-card" aria-labelledby="queue-title">
+            <header><h2 id="queue-title">المعاملات الواردة</h2></header>
 
-                        <form method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
-                            @csrf
-                            <input type="hidden" name="action" value="accept">
-                            <button type="submit" class="btn-success">قبول</button>
-                        </form>
-
-                        <form method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
-                            @csrf
-                            <input type="hidden" name="action" value="reject">
-                            <textarea name="reason" placeholder="اكتب سبب الرفض" required></textarea>
-                            <button type="submit" class="btn-danger">رفض</button>
-                        </form>
-
-                        <form method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
-                            @csrf
-                            <input type="hidden" name="action" value="transfer">
-                            <textarea name="reason" placeholder="اكتب سبب التحويل" required></textarea>
-                            <input type="text" name="transfer_to_user_id" placeholder="معرف الموظف الهدف">
-                            <button type="submit" class="btn-secondary">تحويل</button>
-                        </form>
-
-                        <form method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
-                            @csrf
-                            <input type="hidden" name="action" value="complete">
-                            <button type="submit">إنهاء</button>
-                        </form>
-                    </div>
+            @if ($transactions->isEmpty())
+                <div class="masar-stack masar-empty">
+                    <span class="masar-icon-tile"><x-masar.icon name="inbox" /></span>
+                    <p class="masar-muted">لا توجد معاملات للعرض حالياً.</p>
                 </div>
-            </div>
-        @endforeach
+            @else
+                <table class="queue-table" role="table" aria-labelledby="queue-title">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th scope="col" role="columnheader">رمز المعاملة</th>
+                            <th scope="col" role="columnheader">الخدمة</th>
+                            <th scope="col" role="columnheader">المواطن</th>
+                            <th scope="col" role="columnheader">تاريخ الإنشاء</th>
+                            <th scope="col" role="columnheader">الحالة</th>
+                            <th scope="col" role="columnheader">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        @foreach ($transactions as $transaction)
+                            @php
+                                [$statusLabel, $statusColor] = $statusLabels[$transaction->status] ?? [$transaction->status, ''];
+                                $detailId = 'transaction-details-'.$transaction->getKey();
+                                $handler = $transaction->currentHandler;
+                            @endphp
+                            <tr class="queue-row" role="row">
+                                <td role="cell" data-label="رمز المعاملة"><bdi class="queue-code">{{ $transaction->transaction_code }}</bdi></td>
+                                <td role="cell" data-label="الخدمة">{{ $transaction->service?->name ?? '—' }}</td>
+                                <td role="cell" data-label="المواطن">{{ $transaction->user?->full_name ?? $transaction->user?->name ?? '—' }}</td>
+                                <td role="cell" data-label="تاريخ الإنشاء">
+                                    @if ($transaction->created_at)
+                                        <time datetime="{{ $transaction->created_at->toAtomString() }}"><bdi>{{ $transaction->created_at->format('Y-m-d') }}</bdi></time>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td role="cell" data-label="الحالة"><span class="masar-status masar-status-{{ $statusColor }}">{{ $statusLabel }}</span></td>
+                                <td role="cell" data-label="الإجراءات">
+                                    <button type="button" class="masar-button masar-button-secondary queue-toggle"
+                                            aria-controls="{{ $detailId }}" aria-expanded="false" hidden>
+                                        متابعة المعاملة
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="queue-detail" id="{{ $detailId }}" role="row">
+                                <td colspan="6" role="cell">
+                                    <section class="masar-stack" aria-labelledby="{{ $detailId }}-title">
+                                        <h3 id="{{ $detailId }}-title">تفاصيل المعاملة وإجراءاتها</h3>
+
+                                        @if ($handler || $transaction->notes)
+                                            <dl>
+                                                @if ($handler)
+                                                    <div><dt>المسندة إلى</dt><dd>{{ $handler->full_name ?? $handler->name }}</dd></div>
+                                                @endif
+                                                @if ($transaction->notes)
+                                                    <div><dt>الملاحظات</dt><dd>{{ $transaction->notes }}</dd></div>
+                                                @endif
+                                            </dl>
+                                        @endif
+
+                                        <div class="masar-actions masar-actions-start">
+                                            @foreach (['claim' => ['استلام', ''], 'accept' => ['قبول', 'masar-button-success'], 'complete' => ['إنهاء', 'masar-button-secondary']] as $action => [$label, $buttonClass])
+                                                <form class="queue-simple-action" method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
+                                                    @csrf
+                                                    <input type="hidden" name="action" value="{{ $action }}">
+                                                    <button type="submit" class="masar-button {{ $buttonClass }}">{{ $label }}</button>
+                                                </form>
+                                            @endforeach
+                                        </div>
+
+                                        <div class="masar-grid queue-decisions">
+                                            <form class="masar-card masar-form" method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
+                                                @csrf
+                                                <input type="hidden" name="action" value="reject">
+                                                <div class="masar-field">
+                                                    <label for="{{ $detailId }}-reject">سبب الرفض</label>
+                                                    <textarea id="{{ $detailId }}-reject" name="reason" placeholder="اكتب سبب الرفض" required></textarea>
+                                                </div>
+                                                <button type="submit" class="masar-button masar-button-danger">رفض</button>
+                                            </form>
+
+                                            <form class="masar-card masar-form" method="POST" action="{{ route('employee.transactions.process', $transaction) }}">
+                                                @csrf
+                                                <input type="hidden" name="action" value="transfer">
+                                                <div class="masar-field">
+                                                    <label for="{{ $detailId }}-transfer">سبب التحويل</label>
+                                                    <textarea id="{{ $detailId }}-transfer" name="reason" placeholder="اكتب سبب التحويل" required></textarea>
+                                                </div>
+                                                <div class="masar-field">
+                                                    <label for="{{ $detailId }}-handler">معرّف الموظف المستلِم</label>
+                                                    <input id="{{ $detailId }}-handler" type="text" name="transfer_to_user_id" dir="ltr">
+                                                </div>
+                                                <button type="submit" class="masar-button masar-button-secondary">تحويل</button>
+                                            </form>
+                                        </div>
+                                    </section>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
     </div>
-</body>
-</html>
+@endsection
+
+@push('scripts')
+    <script>
+        for (const toggle of document.querySelectorAll('.queue-toggle')) {
+            const detail = document.getElementById(toggle.getAttribute('aria-controls'));
+            detail.hidden = {{ $errors->any() ? 'false' : 'true' }};
+            toggle.setAttribute('aria-expanded', String(!detail.hidden));
+            toggle.hidden = false;
+            toggle.addEventListener('click', () => {
+                detail.hidden = !detail.hidden;
+                toggle.setAttribute('aria-expanded', String(!detail.hidden));
+            });
+        }
+    </script>
+@endpush

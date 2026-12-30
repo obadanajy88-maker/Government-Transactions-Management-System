@@ -36,16 +36,16 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
     };
 
     return (
-        <AuthLayout title="Reset password" description="Please enter your new password below">
-            <Head title="Reset password" />
+        <AuthLayout title="إعادة تعيين كلمة المرور" description="أدخل كلمة مرور جديدة وأكّدها.">
+            <Head title="إعادة تعيين كلمة المرور" />
 
             <form onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
+                        <Label htmlFor="email">البريد الإلكتروني</Label>
                         <Input
                             id="email"
-                            type="email"
+                            type="email" dir="ltr" aria-invalid={Boolean(errors.email)}
                             name="email"
                             autoComplete="email"
                             value={data.email}
@@ -57,39 +57,39 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
+                        <Label htmlFor="password">كلمة المرور الجديدة</Label>
                         <Input
                             id="password"
                             type="password"
-                            name="password"
+                            name="password" dir="ltr" aria-invalid={Boolean(errors.password)}
                             autoComplete="new-password"
                             value={data.password}
                             className="mt-1 block w-full"
                             autoFocus
                             onChange={(e) => setData('password', e.target.value)}
-                            placeholder="Password"
+
                         />
                         <InputError message={errors.password} />
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password_confirmation">Confirm password</Label>
+                        <Label htmlFor="password_confirmation">تأكيد كلمة المرور</Label>
                         <Input
                             id="password_confirmation"
                             type="password"
-                            name="password_confirmation"
+                            name="password_confirmation" dir="ltr" aria-invalid={Boolean(errors.password_confirmation)}
                             autoComplete="new-password"
                             value={data.password_confirmation}
                             className="mt-1 block w-full"
                             onChange={(e) => setData('password_confirmation', e.target.value)}
-                            placeholder="Confirm password"
+
                         />
                         <InputError message={errors.password_confirmation} className="mt-2" />
                     </div>
 
-                    <Button type="submit" className="mt-4 w-full" disabled={processing}>
+                    <Button type="submit" className="mt-4 w-full" disabled={processing} aria-busy={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Reset password
+                        إعادة تعيين كلمة المرور
                     </Button>
                 </div>
             </form>

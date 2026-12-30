@@ -10,6 +10,11 @@ class Service extends Model
 {
     use HasFactory;
 
+    public const PASSPORT_NAME = 'منح جواز السفر';
+
+    public const VEHICLE_TRANSFER_NAME = 'فراغ السيارات';
+
+
     protected $fillable = [
         'name',
         'is_active',

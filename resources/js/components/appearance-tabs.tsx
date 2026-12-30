@@ -1,32 +1,32 @@
-import { Appearance, useAppearance } from '@/hooks/use-appearance';
+import { type Appearance, useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
-import { LucideIcon, Monitor, Moon, Sun } from 'lucide-react';
-import { HTMLAttributes } from 'react';
+import { Monitor, Moon, Sun } from 'lucide-react';
+import type { HTMLAttributes } from 'react';
 
-export default function AppearanceToggleTab({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
+const tabs = [
+    { value: 'light', icon: Sun, label: 'فاتح' },
+    { value: 'dark', icon: Moon, label: 'داكن' },
+    { value: 'system', icon: Monitor, label: 'حسب الجهاز' },
+] as const satisfies readonly { value: Appearance; icon: typeof Sun; label: string }[];
+
+export default function AppearanceToggleTab({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
 
-    const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Light' },
-        { value: 'dark', icon: Moon, label: 'Dark' },
-        { value: 'system', icon: Monitor, label: 'System' },
-    ];
-
     return (
-        <div className={cn('inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800', className)} {...props}>
+        <div role="group" aria-label="ألوان الواجهة" className={cn('bg-muted inline-flex flex-wrap gap-1 rounded-lg p-1', className)} {...props}>
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
+                    type="button"
+                    aria-pressed={appearance === value}
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
+                        'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm transition-colors',
+                        appearance === value ? 'bg-card text-primary shadow-xs' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                     )}
                 >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
+                    <Icon aria-hidden="true" size={16} />
+                    {label}
                 </button>
             ))}
         </div>

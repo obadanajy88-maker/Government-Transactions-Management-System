@@ -1,166 +1,81 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إرسال معاملة</title>
+@extends('transactions.selection-layout')
+
+@section('title', 'اختيار نوع المعاملة')
+
+@push('styles')
     <style>
-        :root {
-            --bg: #f5f8ff;
-            --card: #ffffff;
-            --text: #16324f;
-            --muted: #667085;
-            --primary: #2563eb;
-            --primary-dark: #1d4ed8;
-            --border: #dbe6f7;
-            --success: #1f8f5f;
-        }
-
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            font-family: Tahoma, Arial, sans-serif;
-            padding: 32px 18px;
-            background:
-                radial-gradient(circle at top left, #dbeafe, transparent 25%),
-                radial-gradient(circle at bottom right, #bfdbfe, transparent 32%),
-                var(--bg);
-            color: var(--text);
-        }
-
-        .container {
-            width: min(100%, 760px);
-            margin: 0 auto;
-            background: rgba(255,255,255,0.96);
-            border-radius: 26px;
-            padding: 28px;
-            box-shadow: 0 18px 45px rgba(20, 53, 116, 0.12);
-            border: 1px solid rgba(219,230,247,0.9);
-        }
-
-        .header {
-            margin-bottom: 22px;
-        }
-
-        .header h1 {
-            margin: 0 0 6px;
-            font-size: 1.8rem;
-        }
-
-        .header p {
-            margin: 0;
-            color: var(--muted);
-        }
-
-        .notice {
-            background: #effbf4;
-            border: 1px solid #c6f0d8;
-            color: var(--success);
-            border-radius: 14px;
-            padding: 12px 14px;
-            margin-bottom: 18px;
-            font-weight: 700;
-        }
-
-        .alert {
-            margin-bottom: 18px;
-            padding: 12px 14px;
-            border-radius: 14px;
-            background: #fff1f2;
-            color: #b91c1c;
-            border: 1px solid #fecdd3;
-        }
-
-        form {
+        .transaction-types {
             display: grid;
-            gap: 16px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: 1fr;
+            gap: 1rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
         }
 
-        .field {
+        .masar-ui .transaction-option {
             display: grid;
-            gap: 8px;
-        }
-
-        label {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: .75rem;
+            height: 100%;
+            min-height: 7rem;
+            padding: 1rem;
+            border: 1px solid var(--masar-border);
+            border-radius: var(--masar-radius);
+            background: var(--masar-card);
+            color: var(--masar-text);
+            box-shadow: var(--masar-shadow);
             font-weight: 700;
-        }
-
-        select, textarea, input[type="file"] {
-            width: 100%;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 13px 14px;
-            background: #fff;
-            outline: none;
-            font-family: inherit;
-        }
-
-        textarea {
-            min-height: 110px;
-            resize: vertical;
-        }
-
-        select:focus, textarea:focus, input[type="file"]:focus {
-            border-color: #60a5fa;
-            box-shadow: 0 0 0 4px rgba(96,165,250,0.18);
-        }
-
-        .btn {
-            border: none;
-            border-radius: 14px;
-            padding: 14px 18px;
-            font-weight: 800;
+            text-decoration: none;
             cursor: pointer;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: white;
-            box-shadow: 0 12px 24px rgba(29,78,216,0.25);
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+        }
+        .option-arrow { flex: none; }
+        @media (hover: hover) {
+            .masar-ui .transaction-option:hover {
+                background: var(--masar-primary);
+                border-color: var(--masar-primary);
+                color: #fff;
+                box-shadow: 0 6px 16px rgb(37 99 235 / 22%);
+            }
+            .transaction-option:hover .masar-icon-tile { background: rgb(255 255 255 / 18%); color: #fff; }
+        }
+        @media (max-width: 46rem) {
+            .transaction-types { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+            .masar-ui .transaction-option { min-height: 4.5rem; }
         }
     </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>إرسال معاملة جديدة</h1>
-            <p>اختر الخدمة وأرفق المستندات المطلوبة</p>
-        </div>
+@endpush
 
-        @if (session('success'))
-            <div class="notice">{{ session('success') }}</div>
-        @endif
+@section('content')
+    <section class="masar-stack" aria-labelledby="transaction-types-title">
+        <header class="masar-heading">
+            <h1 id="transaction-types-title">اختيار نوع المعاملة</h1>
+            <p>اختر الخدمة التي تريد تقديم طلب بشأنها.</p>
+        </header>
 
-        @if ($errors->any())
-            <div class="alert">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
-        @endif
+        <x-masar.messages />
 
-        <form method="POST" action="{{ route('citizen.transactions.store') }}" enctype="multipart/form-data">
-            @csrf
+        @php
+            $options = [
+                ['label' => 'تقديم جواز السفر', 'route' => 'citizen.transactions.passport', 'icon' => 'passport'],
+                ['label' => 'فراغ السيارات', 'route' => 'citizen.transactions.vehicle-transfer', 'icon' => 'car'],
+                ['label' => 'معاملة الوحيد', 'route' => 'citizen.transactions.only-child', 'icon' => 'person'],
+            ];
+        @endphp
 
-            <div class="field">
-                <label for="service_id">نوع الخدمة</label>
-                <select name="service_id" id="service_id" required>
-                    @foreach ($services as $service)
-                        <option value="{{ $service->id }}">{{ $service->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="field">
-                <label for="notes">ملاحظات إضافية</label>
-                <textarea name="notes" id="notes" placeholder="اكتب تفاصيل المعاملة أو أي ملاحظات إضافية..."></textarea>
-            </div>
-
-            <div class="field">
-                <label for="attachments">المرفقات</label>
-                <input type="file" name="attachments[]" id="attachments" multiple accept="application/pdf,image/png,image/jpeg,image/jpg">
-            </div>
-
-            <button type="submit" class="btn">إرسال المعاملة</button>
-        </form>
-    </div>
-</body>
-</html>
+        <ul class="transaction-types" role="list">
+            @foreach ($options as $option)
+                <li>
+                    <a class="transaction-option" href="{{ route($option['route']) }}">
+                        <span class="masar-icon-tile"><x-masar.icon :name="$option['icon']" /></span>
+                        <span>{{ $option['label'] }}</span>
+                        <x-masar.icon name="next" :size="17" class="option-arrow" />
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endsection

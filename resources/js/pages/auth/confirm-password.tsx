@@ -24,20 +24,20 @@ export default function ConfirmPassword() {
 
     return (
         <AuthLayout
-            title="Confirm your password"
-            description="This is a secure area of the application. Please confirm your password before continuing."
+            title="تأكيد كلمة المرور"
+            description="أدخل كلمة مرورك للمتابعة إلى هذه الصفحة."
         >
-            <Head title="Confirm password" />
+            <Head title="تأكيد كلمة المرور" />
 
             <form onSubmit={submit}>
                 <div className="space-y-6">
                     <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
+                        <Label htmlFor="password">كلمة المرور</Label>
                         <Input
                             id="password"
                             type="password"
                             name="password"
-                            placeholder="Password"
+                            dir="ltr" aria-invalid={Boolean(errors.password)}
                             autoComplete="current-password"
                             value={data.password}
                             autoFocus
@@ -48,9 +48,9 @@ export default function ConfirmPassword() {
                     </div>
 
                     <div className="flex items-center">
-                        <Button className="w-full" disabled={processing}>
+                        <Button type="submit" className="w-full" disabled={processing} aria-busy={processing}>
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Confirm password
+                            تأكيد كلمة المرور
                         </Button>
                     </div>
                 </div>
